@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Checks</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./checks.css">
+    <!-- Experience Workspace App SDK: loaded first so the panel is ready for the editor's messages -->
+    <script src="https://da.live/nx/utils/sdk.js" type="module"></script>
+    <script src="./checks.js" type="module"></script>
+  </head>
+  <body>
+    <main class="checks-panel">
+      <div class="checks-toolbar">
+        <select class="checks-workflow" aria-label="Workflow" hidden></select>
+        <button class="checks-refresh" type="button" aria-label="Check again" title="Re-read the workflows and sign-offs" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="checks-status" role="status" aria-live="polite">Loading checks…</p>
+      <ul class="checks-problems" hidden></ul>
+      <ol class="checks-steps"></ol>
+      <section class="checks-request" hidden>
+        <h2 class="checks-request-title">Request publish</h2>
+        <p class="checks-request-reason"></p>
+        <button class="checks-btn checks-btn-primary checks-request-btn" type="button">Request publish</button>
+        <div class="checks-summary" hidden>
+          <label for="checks-summary-text">Paste this into the request’s comment:</label>
+          <textarea id="checks-summary-text" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

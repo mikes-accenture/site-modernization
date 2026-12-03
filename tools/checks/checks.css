@@ -1,0 +1,250 @@
+/* Checks panel for Experience Workspace. Sized for the editor's narrow side panel. */
+
+:root {
+  color-scheme: light dark;
+
+  --checks-text: light-dark(#222, #eee);
+  --checks-muted: light-dark(#6e6e6e, #aaa);
+  --checks-border: light-dark(#dadada, #444);
+  --checks-bg: light-dark(#fff, #1e1e1e);
+  --checks-pass: light-dark(#12805c, #4cc38a);
+  --checks-fail: light-dark(#d31510, #ff6b6b);
+  --checks-warn: light-dark(#b25d00, #f5a623);
+  --checks-ready-bg: light-dark(#e8f5ee, #10301f);
+  --checks-blocked-bg: light-dark(#fdeceb, #3a1716);
+  --checks-accent: light-dark(#3b63fb, #5c7cfa);
+  --checks-focus: #3b63fb;
+}
+
+body {
+  margin: 0;
+  color: var(--checks-text);
+  font-family: adobe-clean, "Source Sans Pro", -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.checks-panel {
+  padding: 8px;
+}
+
+.checks-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.checks-workflow {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--checks-border);
+  border-radius: 4px;
+  background: var(--checks-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.checks-workflow[hidden] {
+  display: none;
+}
+
+.checks-refresh {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--checks-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.checks-refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+.checks-status {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.checks-status.is-ready {
+  background: var(--checks-ready-bg);
+  color: var(--checks-pass);
+}
+
+.checks-status.is-blocked {
+  background: var(--checks-blocked-bg);
+  color: var(--checks-fail);
+}
+
+.checks-problems {
+  margin: 0 0 8px;
+  padding: 6px 8px 6px 24px;
+  border: 1px solid var(--checks-fail);
+  border-radius: 4px;
+  color: var(--checks-fail);
+  font-size: 12px;
+}
+
+.checks-problems[hidden],
+.checks-request[hidden],
+.checks-summary[hidden] {
+  display: none;
+}
+
+.checks-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks-step {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--checks-border);
+}
+
+.checks-icon {
+  flex: none;
+  width: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.is-pass .checks-icon { color: var(--checks-pass); }
+
+.is-failed .checks-icon,
+.is-stopped .checks-icon { color: var(--checks-fail); }
+
+.is-allowed .checks-icon,
+.is-waiting .checks-icon { color: var(--checks-warn); }
+.is-skipped { opacity: 0.55; }
+
+.checks-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checks-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.checks-detail,
+.checks-help,
+.checks-note {
+  color: var(--checks-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.checks-help {
+  color: inherit;
+}
+
+.checks-error {
+  color: var(--checks-fail);
+  font-size: 12px;
+}
+
+.checks-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.checks-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.checks-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--checks-border);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.checks-btn-quiet {
+  border-color: transparent;
+  color: var(--checks-muted);
+}
+
+.checks-btn-primary {
+  border-color: var(--checks-accent);
+  background: var(--checks-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.checks-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.checks-request {
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px solid var(--checks-border);
+  border-radius: 6px;
+}
+
+.checks-request.is-ready {
+  border-color: var(--checks-pass);
+}
+
+.checks-request-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.checks-request-reason {
+  margin: 0 0 8px;
+  color: var(--checks-muted);
+  font-size: 12px;
+}
+
+.checks-summary {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.checks-summary textarea {
+  padding: 6px;
+  border: 1px solid var(--checks-border);
+  border-radius: 4px;
+  background: var(--checks-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.checks-refresh:focus-visible,
+.checks-workflow:focus-visible,
+.checks-btn:focus-visible,
+.checks-summary textarea:focus-visible {
+  outline: 2px solid var(--checks-focus);
+  outline-offset: 1px;
+}
