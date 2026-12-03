@@ -139,6 +139,10 @@ body {
   font-weight: 600;
 }
 
+.pages-field[hidden] {
+  display: none;
+}
+
 .pages-field select,
 .pages-field input {
   padding: 5px 8px;

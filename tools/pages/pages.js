@@ -357,14 +357,18 @@ function onCreated({ type, folder, path }, { open }) {
     state.term = search.value.trim();
     render();
   });
-  refresh.addEventListener('click', () => load());
-  initCreate({
+  const { resetTemplates } = initCreate({
     daFetch: actions.daFetch,
     root: state.root,
     getFolders,
     getDefaultFolder,
     isHiddenName,
     onCreated,
+  });
+  // Refresh re-reads the templates too, so newly added ones show up.
+  refresh.addEventListener('click', () => {
+    resetTemplates();
+    load();
   });
 
   await load();

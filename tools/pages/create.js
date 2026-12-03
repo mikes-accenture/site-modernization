@@ -3,8 +3,9 @@
  * small dialog for the name and location. Pages and folders are created the way the
  * Experience Workspace Browse panel creates them, through the Document Authoring source API.
  * An existing page or folder is never replaced: the name is checked against the folder
- * first.
+ * first. A new page starts from one of the site's templates (see templates.js), or empty.
  */
+import { loadTemplates, loadTemplateHtml } from './templates.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -17,6 +18,7 @@ const COPY = {
     placeholder: 'page-name',
     exists: 'A page with this name is already in this folder.',
     failed: 'The page couldn’t be created. Try again.',
+    templateFailed: 'This template couldn’t be loaded, so no page was created. Try another template.',
   },
   folder: {
     title: 'Add a folder',
@@ -57,12 +59,12 @@ function isTaken(items, type, name) {
   });
 }
 
-function createItem(daFetch, type, folder, name) {
+function createItem(daFetch, type, folder, name, html = EMPTY_DOC) {
   if (type === 'folder') {
     return daFetch(`${DA_ADMIN}/source${folder}/${name}/`, { method: 'POST' });
   }
   const body = new FormData();
-  body.append('data', new Blob([EMPTY_DOC], { type: 'text/html' }));
+  body.append('data', new Blob([html], { type: 'text/html' }));
   return daFetch(`${DA_ADMIN}/source${folder}/${name}.html`, { method: 'POST', body });
 }
 
@@ -75,10 +77,12 @@ function createItem(daFetch, type, folder, name) {
  * @param {Function} opts.getDefaultFolder The folder to suggest
  * @param {Function} opts.isHiddenName True for folder names the panel hides
  * @param {Function} opts.onCreated Called with ({ type, folder, name, path }, { open })
+ * @returns {{ resetTemplates: Function }} Call resetTemplates to re-read the templates
  */
 export default function initCreate({
   daFetch, root, getFolders, getDefaultFolder, isHiddenName, onCreated,
 }) {
+  const [, org, site] = root.split('/');
   const wrap = document.querySelector('.pages-create');
   const toggle = wrap.querySelector('.pages-create-btn');
   const menu = wrap.querySelector('.pages-menu');
@@ -92,9 +96,14 @@ export default function initCreate({
   const cancel = dialog.querySelector('.pages-cancel');
   const create = dialog.querySelector('.pages-submit');
   const createOpen = dialog.querySelector('.pages-submit-open');
+  const templateField = dialog.querySelector('.pages-template-field');
+  const templateSelect = form.elements.template;
 
   let type = 'page';
   let busy = false;
+  let templates; // a promise of [{ name, source }], read once, on the first "Add a page"
+  let templatesLoading = false;
+  let lastTemplate; // the template last used here, suggested next time ('' is a blank page)
   // After a cancel, focus goes back to the + button; after a create, to the new item.
   let returnFocus = true;
 
@@ -121,12 +130,51 @@ export default function initCreate({
     const name = sanitizeName(nameInput.value, { trimTrailing: true });
     const folder = location.value;
     const where = folder === root ? '' : relative(folder);
-    preview.textContent = name ? `Will be created as ${where}/${name}${type === 'folder' ? '/' : ''}` : '';
-    create.disabled = busy || !name;
-    createOpen.disabled = busy || !name;
+    const template = type === 'page' && !templateField.hidden && templateSelect.value
+      ? templateSelect.selectedOptions[0]?.textContent : '';
+    let text = name ? `Will be created as ${where}/${name}${type === 'folder' ? '/' : ''}` : '';
+    if (text && template) text += `, from the “${template}” template`;
+    preview.textContent = text;
+    // Wait for the templates, so Enter can't create a blank page before they're listed.
+    const waiting = type === 'page' && templatesLoading;
+    create.disabled = busy || waiting || !name;
+    createOpen.disabled = busy || waiting || !name;
     cancel.disabled = busy;
     location.disabled = busy;
     nameInput.disabled = busy;
+    templateSelect.disabled = busy || waiting;
+  }
+
+  function option(value, text, selected = false) {
+    const el = document.createElement('option');
+    el.value = value;
+    el.textContent = text;
+    el.selected = selected;
+    return el;
+  }
+
+  // Lists the site's templates, with "Blank page" last. Suggests the template used last,
+  // else the first one. The field stays hidden when the site has no templates.
+  async function showTemplates() {
+    templates ??= loadTemplates({ daFetch, org, site });
+    templatesLoading = true;
+    templateField.hidden = false;
+    templateSelect.replaceChildren(option('', 'Loading templates…', true));
+    update();
+    const list = await templates;
+    templatesLoading = false;
+    if (type !== 'page' || !dialog.open) return;
+    if (!list.length) {
+      templateField.hidden = true;
+    } else {
+      const known = lastTemplate === '' || list.some((t) => t.source === lastTemplate);
+      const suggested = known ? lastTemplate : list[0].source;
+      templateSelect.replaceChildren(
+        ...list.map((t) => option(t.source, t.name, t.source === suggested)),
+        option('', 'Blank page', suggested === ''),
+      );
+    }
+    update();
   }
 
   function openDialog(newType) {
@@ -140,16 +188,14 @@ export default function initCreate({
     create.classList.toggle('pages-btn-primary', type === 'folder');
 
     const suggested = getDefaultFolder();
-    location.replaceChildren(...getFolders().map((path) => {
-      const option = document.createElement('option');
-      option.value = path;
-      option.textContent = relative(path);
-      option.selected = path === suggested;
-      return option;
-    }));
+    location.replaceChildren(...getFolders().map(
+      (path) => option(path, relative(path), path === suggested),
+    ));
+    templateField.hidden = true;
     update();
     dialog.showModal();
     nameInput.focus();
+    if (type === 'page') showTemplates();
   }
 
   async function submit(open) {
@@ -174,12 +220,23 @@ export default function initCreate({
         showError(COPY[type].exists);
         return;
       }
-      const resp = await createItem(daFetch, type, folder, name);
+      // Load the template first: if it can't be read, nothing is created.
+      const template = type === 'page' && !templateField.hidden ? templateSelect.value : '';
+      let html;
+      if (template) {
+        html = await loadTemplateHtml(daFetch, template);
+        if (!html) {
+          showError(COPY.page.templateFailed);
+          return;
+        }
+      }
+      const resp = await createItem(daFetch, type, folder, name, html);
       if (!resp.ok) {
         const denied = resp.status === 401 || resp.status === 403;
         showError(denied ? 'You don’t have permission to add items to this folder.' : COPY[type].failed);
         return;
       }
+      if (type === 'page' && !templateField.hidden) lastTemplate = template;
       returnFocus = false;
       dialog.close();
       const path = type === 'folder' ? `${folder}/${name}` : `${folder}/${name}.html`;
@@ -229,6 +286,10 @@ export default function initCreate({
     showError('');
     update();
   });
+  templateSelect.addEventListener('change', () => {
+    showError('');
+    update();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     submit(type === 'page' && e.submitter === createOpen);
@@ -248,4 +309,8 @@ export default function initCreate({
     if (returnFocus) toggle.focus();
     returnFocus = true;
   });
+
+  return {
+    resetTemplates() { templates = undefined; },
+  };
 }
