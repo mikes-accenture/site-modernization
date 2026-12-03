@@ -20,9 +20,10 @@ import {
 
 const DA_ADMIN = 'https://admin.da.live';
 const WORKFLOWS_PATH = '/library/workflows.json';
-// The library panel Adobe's Request Publish setup adds. A request-publish step can name
-// another panel in its target column.
-const REQUEST_PANEL = 'request-publish';
+// Adobe's Request Publish plugin, as its setup app installs it in the `library` sheet. The
+// panel is found by this path, and named from the row's title the way Experience Workspace
+// names library panels. A request-publish step can name a panel in its target column instead.
+const REQUEST_PLUGIN_PATH = '/tools/plugins/request-for-publish/';
 const RUN_DELAY = 300;
 const VERSION_DELAY = 3000;
 
@@ -61,6 +62,7 @@ const state = {
   busy: new Set(), // steps being signed off
   errors: new Map(), // step -> message
   result: null,
+  requestPanel: '', // the Request Publish panel's name, '' when it isn't installed
 };
 
 let sdk;
@@ -152,9 +154,12 @@ function openPreflight(step) {
   render();
 }
 
+const requestPanel = () => currentWorkflow()?.requestStep?.target || state.requestPanel;
+
 async function requestPublish() {
   const { result } = state;
-  if (!result?.canRequest) return;
+  const panel = requestPanel();
+  if (!result?.canRequest || !panel) return;
   const text = summarize(result);
   ui.summaryText.value = text;
   ui.summary.hidden = false;
@@ -165,7 +170,6 @@ async function requestPublish() {
     ui.summary.querySelector('label').textContent = 'Copy this into the request’s comment:';
     ui.summaryText.select();
   }
-  const panel = currentWorkflow().requestStep?.target || REQUEST_PANEL;
   sdk.actions.showPanel?.(panel);
 }
 
@@ -258,9 +262,13 @@ function render() {
   ui.status.textContent = result.canRequest ? 'Ready to request publish.' : result.reason;
 
   ui.request.hidden = false;
-  ui.requestBtn.disabled = !result.canRequest;
-  ui.request.classList.toggle('is-ready', result.canRequest);
-  if (result.canRequest) {
+  const installed = !!requestPanel();
+  ui.requestBtn.disabled = !result.canRequest || !installed;
+  ui.request.classList.toggle('is-ready', result.canRequest && installed);
+  if (result.canRequest && !installed) {
+    ui.reason.textContent = 'The workflow passed, but Request Publish isn’t set up on this site yet, so there’s nowhere to send the request. Ask your site admin to set it up.';
+    ui.summary.hidden = true;
+  } else if (result.canRequest) {
     ui.reason.textContent = result.allowed.length
       ? `Passed, with ${result.allowed.length} allowed failure${result.allowed.length === 1 ? '' : 's'} that will be listed in the request.`
       : 'Every step passed.';
@@ -297,15 +305,35 @@ async function loadWorkflows() {
   return parseWorkflows(await resp.json());
 }
 
+// The Request Publish panel's name, from the plugin's row in the site (or org) `library`
+// sheet; '' when it isn't installed. The site config wins, as in Experience Workspace.
+async function findRequestPanel() {
+  const [org] = state.root.slice(1).split('/');
+  const configs = await Promise.all([`${DA_ADMIN}/config${state.root}/`, `${DA_ADMIN}/config/${org}/`]
+    .map(async (url) => {
+      try {
+        const resp = await sdk.actions.daFetch(url);
+        return resp.ok ? await resp.json() : null;
+      } catch {
+        return null;
+      }
+    }));
+  const row = configs.flatMap((config) => config?.library?.data ?? [])
+    .find((r) => r.title && String(r.path || '').toLowerCase().includes(REQUEST_PLUGIN_PATH));
+  return row ? row.title.trim().toLowerCase().replaceAll(' ', '-') : '';
+}
+
 async function load() {
   ui.refresh.disabled = true;
   try {
-    const [workflows, version] = await Promise.all([
+    const [workflows, version, panel] = await Promise.all([
       loadWorkflows(),
       getPageVersion(sdk.actions.daFetch, pageSource()),
+      findRequestPanel(),
     ]);
     state.workflows = workflows;
     state.pageVersion = version;
+    state.requestPanel = panel;
     await Promise.all(workflows.map((w) => refreshSignoffs(w).catch(() => {})));
     if (state.html === null) {
       // No live document (older editor): check the saved page instead.

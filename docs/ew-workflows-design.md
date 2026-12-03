@@ -189,6 +189,17 @@ Per Adobe's Request Publish docs:
 4. Give all authors and approvers write access to
    `/{org}/{site}/.da/publish-workflow-requests.json` in DA permissions.
 
+Only Adobe's Request Publish service writes its configuration (the `library` and `apps` rows
+and the `publish-workflow-*` tabs), through the setup app and the signed-in user. Its code says
+so: one writer keeps the eventually consistent DA config safe. So these rows aren't edited by
+hand or by our tools. Email is the usual blocker: Adobe's demo email provider is only for
+verified @adobe.com accounts, so other teams need their own email API (custom-api, in the same
+JSON shape as SendGrid's mail-send API) before registering.
+
+The Checks panel finds the installed plugin by its path (`/tools/plugins/request-for-publish/`)
+in the site or org `library` sheet and opens it by that row's panel name. Until Request Publish
+is installed, a passing workflow says so instead of offering a button that opens nothing.
+
 ### Closing the side door
 
 With the plugin in the `library` sheet, an author could open it directly and request publish
@@ -241,8 +252,8 @@ Rules:
 ## To verify while prototyping
 
 - That the live document HTML includes the metadata block, for `metadata` checks.
-- The library panel name the Request Publish setup app registers, for `showPanel`, and that the
-  plugin opens on the page being edited.
+- That `showPanel` opens the installed Request Publish plugin, found by its path, on the page
+  being edited.
 - That DA path permissions behave as described for a group-restricted sign-off folder.
 - How the site's default role is changed to `basic_author` without locking anyone out (test on a
   copy of the access settings, with an admin listed first).
