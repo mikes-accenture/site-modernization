@@ -1,0 +1,9 @@
+{
+  "sites": {
+    "site-modernization": {
+      "previewOrg": "mikes-accenture",
+      "previewSite": "site-modernization",
+      "contentHostUrl": "https://content.da.live/mikes-accenture/site-modernization/"
+    }
+  }
+}
