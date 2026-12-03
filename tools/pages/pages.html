@@ -13,6 +13,15 @@
     <main class="pages-panel">
       <div class="pages-toolbar">
         <input class="pages-search" type="search" placeholder="Filter pages" aria-label="Filter pages" disabled>
+        <div class="pages-create">
+          <button class="pages-create-btn" type="button" aria-label="Create" title="Add a page or folder" aria-haspopup="menu" aria-expanded="false" aria-controls="pages-menu" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="pages-menu" id="pages-menu" role="menu" aria-label="Create" hidden>
+            <button type="button" role="menuitem" data-type="page">Add a page</button>
+            <button type="button" role="menuitem" data-type="folder">Add a folder</button>
+          </div>
+        </div>
         <button class="pages-refresh" type="button" aria-label="Refresh pages" title="Refresh pages" disabled>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -20,5 +29,23 @@
       <p class="pages-status" aria-live="polite">Loading pages…</p>
       <div class="pages-list"></div>
     </main>
+    <dialog class="pages-dialog" aria-labelledby="pages-dialog-title">
+      <form class="pages-form" novalidate>
+        <h2 class="pages-dialog-title" id="pages-dialog-title">Add a page</h2>
+        <label class="pages-field">Location
+          <select name="location"></select>
+        </label>
+        <label class="pages-field">Name
+          <input name="name" type="text" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="pages-dialog-path" aria-live="polite"></p>
+        <p class="pages-dialog-error" role="alert" hidden></p>
+        <div class="pages-dialog-actions">
+          <button class="pages-btn pages-cancel" type="button">Cancel</button>
+          <button class="pages-btn pages-submit" type="submit">Create</button>
+          <button class="pages-btn pages-btn-primary pages-submit-open" type="submit">Create and open</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

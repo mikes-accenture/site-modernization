@@ -4,7 +4,8 @@
  * editor.
  *
  * Folders load one at a time, as they're opened. A background scan of the whole site then
- * hides folders that hold no pages and powers the filter box.
+ * hides folders that hold no pages and powers the filter box. The + button adds a page or
+ * a folder (see create.js).
  *
  * Register it in the site config's `library` sheet (title `Pages`, path
  * `/tools/pages/pages.html`), and set the `ew.canvasDefaultPanel` flag to `pages` to open
@@ -15,6 +16,7 @@
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
 import { crawl } from 'https://da.live/nx/public/utils/tree.js';
+import initCreate from './create.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -37,7 +39,10 @@ const state = {
   loading: new Set(),
   expanded: new Set(),
   term: '',
-  scan: null, // { pages, foldersWithPages, done, cancel }
+  scan: null, // { pages, folders, foldersWithPages, done, cancel }
+  selectedFolder: '', // the folder the author last opened or closed: where new items go
+  created: new Set(), // folders added here, shown even while they hold no pages
+  focusPath: '', // a row to focus after the next render
 };
 
 let actions;
@@ -57,6 +62,17 @@ const pageLabel = (item) => item.name.replace(/\.html$/, '');
 const hashPath = (path) => path.replace(/\.html$/, '').slice(1);
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+
+// The folders a path sits in, below the site root:
+// /org/site/a/b/c.html -> /org/site/a, /org/site/a/b
+function ancestorFolders(path) {
+  const parts = path.split('/');
+  const folders = [];
+  for (let i = 4; i < parts.length; i += 1) folders.push(parts.slice(0, i).join('/'));
+  return folders;
+}
+
+const parentFolder = (path) => path.slice(0, path.lastIndexOf('/'));
 
 async function listFolder(path) {
   const folders = [];
@@ -112,6 +128,7 @@ function openPage(item) {
 }
 
 function toggleFolder(path) {
+  state.selectedFolder = path;
   if (state.expanded.has(path)) {
     state.expanded.delete(path);
   } else {
@@ -125,15 +142,19 @@ function toggleFolder(path) {
 // the filter box can search every page.
 function startScan() {
   state.scan?.cancel();
-  const scan = { pages: [], foldersWithPages: new Set(), done: false };
+  const scan = {
+    pages: [], folders: new Set(), foldersWithPages: new Set(), done: false,
+  };
   const { results, cancelCrawl } = crawl({
     path: state.root,
     throttle: 20,
     callback: (file) => {
-      if (file.ext !== 'html' || !file.name || isHiddenPath(file.path)) return;
+      if (!file.name || isHiddenPath(file.path)) return;
+      // Folders holding any file can be picked as a location for new items.
+      ancestorFolders(file.path).forEach((folder) => scan.folders.add(folder));
+      if (file.ext !== 'html') return;
       scan.pages.push(file);
-      const parts = file.path.split('/');
-      for (let i = 4; i < parts.length; i += 1) scan.foldersWithPages.add(parts.slice(0, i).join('/'));
+      ancestorFolders(file.path).forEach((folder) => scan.foldersWithPages.add(folder));
       scheduleRender();
     },
   });
@@ -181,13 +202,17 @@ function note(text) {
   return li;
 }
 
-// Once the scan is done, folders it found no pages in are hidden.
-const folderHasPages = (path) => !state.scan?.done || state.scan.foldersWithPages.has(path);
+// Once the scan is done, folders it found no pages in are hidden, except ones added here.
+const folderHasPages = (path) => !state.scan?.done
+  || state.scan.foldersWithPages.has(path)
+  || state.created.has(path);
 
 function folderList(path) {
   const ul = document.createElement('ul');
   const entry = state.folders.get(path);
   if (!entry) {
+    // An open folder that hasn't been listed yet, such as one just added: list it now.
+    loadFolder(path);
     ul.append(note('Loading…'));
     return ul;
   }
@@ -231,8 +256,8 @@ function searchList() {
 function render() {
   clearTimeout(renderTimer);
   renderTimer = null;
-  // Keep keyboard focus on the same row across re-renders.
-  const focused = document.activeElement?.dataset?.path;
+  // Keep keyboard focus on the same row across re-renders, or move it to a new item.
+  const focused = state.focusPath || document.activeElement?.dataset?.path;
 
   const rootEntry = state.folders.get(state.root);
   let content;
@@ -248,7 +273,12 @@ function render() {
   content.classList.add('pages-tree');
   list.replaceChildren(content);
 
-  if (focused) list.querySelector(`[data-path="${CSS.escape(focused)}"]`)?.focus();
+  const row = focused && list.querySelector(`[data-path="${CSS.escape(focused)}"]`);
+  if (row) {
+    row.focus();
+    // A new item keeps its claim on focus until its folder has reloaded and it's shown.
+    state.focusPath = '';
+  }
 }
 
 async function load() {
@@ -262,6 +292,50 @@ async function load() {
   // On a refresh, folders the author already opened reload too.
   const toLoad = new Set([state.root, ...state.expanded]);
   await Promise.all([...toLoad].map((path) => loadFolder(path)));
+  render();
+}
+
+// Locations offered for a new item: the root, then every folder the panel knows of.
+function getFolders() {
+  const folders = new Set([...(state.scan?.folders ?? []), ...state.created]);
+  state.folders.forEach((entry, path) => {
+    if (entry.error) return;
+    if (path !== state.root) folders.add(path);
+    entry.folders.forEach((folder) => folders.add(folder.path));
+  });
+  const sorted = [...folders]
+    .filter((path) => path.startsWith(`${state.root}/`) && !isHiddenPath(`${path}/x`))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return [state.root, ...sorted];
+}
+
+// New items go in the folder the author last opened, else beside the current page.
+function getDefaultFolder() {
+  if (state.selectedFolder) return state.selectedFolder;
+  return state.current ? parentFolder(state.current) : state.root;
+}
+
+function onCreated({ type, folder, path }, { open }) {
+  // Show the new item: open the folders down to it and reload the folder it went in.
+  [...ancestorFolders(`${folder}/x`), folder].forEach((ancestor) => {
+    if (ancestor !== state.root) state.expanded.add(ancestor);
+  });
+  if (type === 'folder') {
+    state.created.add(path);
+    state.scan?.folders.add(path);
+    state.expanded.add(path);
+    state.selectedFolder = path;
+  } else {
+    const item = { path, name: path.split('/').pop().replace(/\.html$/, ''), ext: 'html' };
+    state.scan?.pages.push(item);
+    ancestorFolders(path).forEach((ancestor) => state.scan?.foldersWithPages.add(ancestor));
+    if (open) openPage(item);
+  }
+  state.term = '';
+  search.value = '';
+  state.focusPath = path;
+  state.folders.delete(folder);
+  loadFolder(folder);
   render();
 }
 
@@ -284,6 +358,14 @@ async function load() {
     render();
   });
   refresh.addEventListener('click', () => load());
+  initCreate({
+    daFetch: actions.daFetch,
+    root: state.root,
+    getFolders,
+    getDefaultFolder,
+    isHiddenName,
+    onCreated,
+  });
 
   await load();
 }());

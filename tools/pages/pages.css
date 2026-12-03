@@ -10,6 +10,9 @@
   --pages-current-text: light-dark(#0b5cd5, #8ab8ff);
   --pages-border: light-dark(#dadada, #444);
   --pages-focus: #3b63fb;
+  --pages-bg: light-dark(#fff, #1e1e1e);
+  --pages-accent: light-dark(#3b63fb, #5c7cfa);
+  --pages-error: light-dark(#d31510, #ff6b6b);
 }
 
 body {
@@ -41,10 +44,13 @@ body {
   font: inherit;
 }
 
-.pages-refresh {
+.pages-refresh,
+.pages-create-btn {
   display: grid;
   place-items: center;
   width: 30px;
+  height: 100%;
+  min-height: 28px;
   padding: 0;
   border: 1px solid var(--pages-border);
   border-radius: 4px;
@@ -53,9 +59,142 @@ body {
   cursor: pointer;
 }
 
-.pages-refresh svg {
+.pages-refresh:disabled,
+.pages-create-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.pages-refresh svg,
+.pages-create-btn svg {
   width: 16px;
   height: 16px;
+}
+
+.pages-create {
+  position: relative;
+}
+
+.pages-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--pages-border);
+  border-radius: 6px;
+  background: var(--pages-bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.pages-menu[hidden] {
+  display: none;
+}
+
+.pages-menu button {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pages-menu button:hover {
+  background: var(--pages-hover);
+}
+
+.pages-dialog {
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  max-width: 360px;
+  padding: 16px;
+  border: 1px solid var(--pages-border);
+  border-radius: 8px;
+  background: var(--pages-bg);
+  color: inherit;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.pages-dialog::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+.pages-dialog-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.pages-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pages-field select,
+.pages-field input {
+  padding: 5px 8px;
+  border: 1px solid var(--pages-border);
+  border-radius: 4px;
+  background: var(--pages-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.pages-dialog-path {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  color: var(--pages-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pages-dialog-error {
+  margin: 0 0 8px;
+  color: var(--pages-error);
+  font-size: 12px;
+}
+
+.pages-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pages-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--pages-border);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pages-btn[hidden] {
+  display: none;
+}
+
+.pages-btn-primary {
+  border-color: var(--pages-accent);
+  background: var(--pages-accent);
+  color: #fff;
+}
+
+.pages-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .pages-status {
@@ -106,11 +245,11 @@ body {
 }
 
 .pages-folder::before {
-  content: "▸";
+  content: "\25B8"; /* ▸ */
 }
 
 .pages-folder[aria-expanded="true"]::before {
-  content: "▾";
+  content: "\25BE"; /* ▾ */
 }
 
 .pages-page::before {
@@ -138,7 +277,16 @@ body {
 
 .pages-search:focus-visible,
 .pages-refresh:focus-visible,
+.pages-create-btn:focus-visible,
+.pages-menu button:focus-visible,
 .pages-item:focus-visible {
   outline: 2px solid var(--pages-focus);
   outline-offset: -2px;
+}
+
+.pages-field select:focus-visible,
+.pages-field input:focus-visible,
+.pages-btn:focus-visible {
+  outline: 2px solid var(--pages-focus);
+  outline-offset: 1px;
 }
