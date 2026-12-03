@@ -110,10 +110,12 @@ export function parseWorkflows(json) {
 
 // --- Page ------------------------------------------------------------------------------
 
-/** Reads what the checks need from a page's HTML. */
-export function readPage(html, path = '/') {
+const mainOf = (html) => {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
-  const main = doc.querySelector('main') ?? doc.body;
+  return doc.querySelector('main') ?? doc.body;
+};
+
+function readMetadata(main) {
   const metadata = new Map();
   main.querySelectorAll('.metadata').forEach((block) => {
     [...block.children].forEach((row) => {
@@ -122,11 +124,36 @@ export function readPage(html, path = '/') {
       if (name) metadata.set(name, value?.textContent.trim() ?? '');
     });
   });
+  return metadata;
+}
+
+/**
+ * Reads what the checks need from a page's HTML.
+ *
+ * The editor's live copy of a page has no metadata block: Experience Workspace removes it when
+ * it renders the page for preview, as Edge Delivery does when it publishes. So pass the saved
+ * page as `metadataHtml`, and the metadata is read from there when the live copy has none.
+ * @param {string} html The page to check (the live copy, or a saved page)
+ * @param {string} path The page's path in the site, e.g. /blog/post
+ * @param {{ metadataHtml?: string }} [opts]
+ */
+export function readPage(html, path = '/', { metadataHtml } = {}) {
+  const main = mainOf(html);
+  let metadata = readMetadata(main);
+  let metadataSource = 'page';
+  if (!metadata.size && metadataHtml) {
+    metadata = readMetadata(mainOf(metadataHtml));
+    metadataSource = 'saved';
+  }
   // Checks look at content, not the metadata block or editor markers.
   const content = main.cloneNode(true);
   content.querySelectorAll('.metadata, .section-metadata, .block-marker').forEach((el) => el.remove());
   return {
-    path, main: content, metadata, template: (metadata.get('template') || '').toLowerCase(),
+    path,
+    main: content,
+    metadata,
+    metadataSource,
+    template: (metadata.get('template') || '').toLowerCase(),
   };
 }
 
@@ -189,7 +216,9 @@ const CHECKS = {
 
   metadata({ target, value }, page) {
     const text = page.metadata.get(metadataKey(target)) ?? '';
-    if (!text) return { pass: false, detail: `No ${target} in the metadata` };
+    // Metadata from the saved page lags the live copy by a few seconds after an edit.
+    const saved = page.metadataSource === 'saved' ? ' (as last saved)' : '';
+    if (!text) return { pass: false, detail: `No ${target} in the metadata${saved}` };
     const spec = value.toLowerCase();
     const { length } = [...text];
     const range = spec.match(/^(\d+)\s*-\s*(\d+)$/);

@@ -1,6 +1,6 @@
 # Workflows in Experience Workspace: design
 
-Status: proposal, not built. Author: Mike. Date: 2026-12-03.
+Status: proposal, with a proof of concept (Checks panel). Author: Mike. Date: 2026-12-03.
 
 ## Goal
 
@@ -142,6 +142,91 @@ workflow and returns a result per step, so a rule behaves the same everywhere.
 - Reads sign-offs as well, so it doubles as a status report ("12 of 15 product pages ready to
   request").
 
+## How the Checks panel runs (proof of concept)
+
+No AI is involved. The Checks panel is plain JavaScript from the site's repo, running in the
+author's browser. Every check is a fixed rule, so the same page always gets the same result.
+Nothing runs on a server of ours.
+
+### What loads
+
+1. **The editor loads the panel's page.** The `Checks` row in the site config's `library` sheet
+   points to `/tools/checks/checks.html`, served from the site
+   (`main--{site}--{org}.aem.live`) and shown in a frame in the side panel.
+2. **That page runs three scripts from the repo:**
+   - `tools/checks/checks.js`: the panel (screen, buttons, loading).
+   - `tools/workflows/rules.js`: the rule engine.
+   - `tools/workflows/signoffs.js`: reading and saving sign-offs.
+
+   It also loads Adobe's App SDK (`da.live/nx/utils/sdk.js`), which links the panel to the
+   editor and passes it the signed-in author's credentials.
+3. **On start-up** (`init` and `load` in `checks.js`), the panel reads from Document Authoring:
+   - the `/library/workflows` sheet;
+   - the site and org config, to find whether Request Publish is installed;
+   - the page's last-saved time, which ties sign-offs to a version;
+   - the page as last saved, for its metadata (see below);
+   - the sign-off sheets for any manual steps.
+4. **It subscribes to the open page** (`subscribeLiveDocument`). The editor sends the page's
+   HTML, then sends it again after each edit.
+
+**The live copy has no metadata block.** The editor builds it with the same conversion as its
+layout preview, which removes the metadata block (`removeMetadata` in da-live's `prose2aem`),
+as Edge Delivery does when it publishes a page. So `metadata` checks, and `applies to` rules
+using `template:`, read the metadata from the saved page instead. A few seconds after edits
+stop, when the page's last-saved time changes, the panel re-reads the saved page. A metadata
+change therefore shows up once the editor has saved it, not instantly, and a failing step says
+"(as last saved)".
+
+### What runs on every edit
+
+About 300 ms after the author stops typing, `render` in `checks.js` calls the rule engine:
+
+- `parseWorkflows` turns the sheet rows into steps and flags sheet problems.
+- `readPage` parses the HTML with the browser's own parser (`DOMParser`), and reads the metadata
+  from the saved page when the live copy has none.
+- `runWorkflow` runs each step in order, applies `stop`, `block` or `allow`, and decides whether
+  Request publish is available.
+
+The checks themselves are simple operations:
+
+| Check | What the code does |
+|---|---|
+| `count`, `block` | Counts elements matching a selector, e.g. `h1`. |
+| `metadata` | Reads a value from the metadata table and checks its length or allowed values. |
+| `alt-text` | Looks at each image's alt attribute. |
+| `no-text`, `no-links` | Searches the page text or link addresses for given words. |
+| `heading-order` | Walks the headings and compares their levels. |
+| `manual` | Looks up the step in the sign-off sheet and compares the page version. |
+| `ai` | Only checks whether the author opened Preflight for this version. |
+
+### Network calls
+
+| When | Call | To |
+|---|---|---|
+| Loading, Refresh | Read workflows sheet, configs, sign-off sheets | Document Authoring (`admin.da.live`) |
+| A few seconds after edits | Read the page's last-saved time | Document Authoring |
+| Sign off | Read the signer's email from their Adobe profile, then add a row to the sign-off sheet | Adobe sign-in (`ims-na1.adobelogin.com`), Document Authoring |
+| Open Preflight, Request publish | Ask the editor to open that panel (`showPanel`) | The editor, not a network call |
+
+All calls run as the signed-in author, through the App SDK's credentials.
+
+### Where AI comes in
+
+Only in an `ai` step, and only when the author clicks **Open Preflight**. That opens Adobe's
+Preflight panel, which sends the previewed page to Adobe's governance service. The Checks panel
+never sees Preflight's findings; it only records that the author opened it. Request publish
+opens Adobe's Request Publish plugin, which talks to Adobe's Request Publish service; that
+isn't AI either.
+
+### What this means
+
+- **No cost and no wait.** Checks run instantly in the browser, on unsaved edits too.
+- **Results are predictable.** A rule only finds what it's told to look for: `no-text` catches
+  "TODO" but not "to be confirmed". Anything needing judgement (tone, brand voice, claims) is
+  left to an opt-in AI step or a manual sign-off.
+- **Changing the rules needs no code.** Edit `/library/workflows` in Document Authoring, then use
+  Refresh in the panel. A new kind of check (a new `check` type) is a code change in `rules.js`.
+
 ## Publish step
 
 The editor's Publish button can't be held up by a custom workflow, but publishing itself can:
@@ -251,7 +336,8 @@ Rules:
 
 ## To verify while prototyping
 
-- That the live document HTML includes the metadata block, for `metadata` checks.
+- ~~That the live document HTML includes the metadata block.~~ Answered 2026-12-03: it doesn't
+  (found in the real editor on `/blog/checks-test`); metadata is read from the saved page.
 - That `showPanel` opens the installed Request Publish plugin, found by its path, on the page
   being edited.
 - That DA path permissions behave as described for a group-restricted sign-off folder.

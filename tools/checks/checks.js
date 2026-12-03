@@ -53,7 +53,8 @@ const ICONS = {
 const state = {
   root: '',
   pagePath: '',
-  html: null,
+  html: null, // the editor's live copy of the page (it has no metadata block)
+  savedHtml: '', // the page as last saved in Document Authoring, for its metadata
   workflows: [],
   selected: '',
   pageVersion: '',
@@ -221,7 +222,7 @@ function stepRow(step) {
 }
 
 function render() {
-  const page = readPage(state.html, state.pagePath);
+  const page = readPage(state.html, state.pagePath, { metadataHtml: state.savedHtml });
   const applicable = state.workflows.filter((w) => workflowApplies(w, page));
 
   if (!applicable.length) {
@@ -285,18 +286,29 @@ function scheduleRun() {
 
 // A sign-off is tied to the page version, which changes as the page is saved, so it is
 // re-read shortly after edits stop.
+// The saved page is re-read then too: the live copy has no metadata block, so metadata checks
+// use the saved page's.
 function scheduleVersion() {
   clearTimeout(versionTimer);
   versionTimer = setTimeout(async () => {
     const version = await getPageVersion(sdk.actions.daFetch, pageSource());
     if (version && version !== state.pageVersion) {
       state.pageVersion = version;
+      // eslint-disable-next-line no-use-before-define
+      await loadSaved();
       render();
     }
   }, VERSION_DELAY);
 }
 
 // --- Loading -----------------------------------------------------------------------------
+
+async function loadSaved() {
+  try {
+    const resp = await sdk.actions.daFetch(`${DA_ADMIN}/source${pageSource()}`);
+    if (resp.ok) state.savedHtml = await resp.text();
+  } catch { /* keep the last saved copy */ }
+}
 
 async function loadWorkflows() {
   const resp = await sdk.actions.daFetch(`${DA_ADMIN}/source${state.root}${WORKFLOWS_PATH}`);
@@ -330,16 +342,14 @@ async function load() {
       loadWorkflows(),
       getPageVersion(sdk.actions.daFetch, pageSource()),
       findRequestPanel(),
+      loadSaved(),
     ]);
     state.workflows = workflows;
     state.pageVersion = version;
     state.requestPanel = panel;
     await Promise.all(workflows.map((w) => refreshSignoffs(w).catch(() => {})));
-    if (state.html === null) {
-      // No live document (older editor): check the saved page instead.
-      const resp = await sdk.actions.daFetch(`${DA_ADMIN}/source${pageSource()}`);
-      state.html = resp.ok ? await resp.text() : '';
-    }
+    // No live document (older editor): check the saved page instead.
+    if (state.html === null) state.html = state.savedHtml;
     render();
   } catch (error) {
     ui.status.textContent = error.message;
