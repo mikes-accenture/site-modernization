@@ -1,0 +1,144 @@
+/* Pages panel for Experience Workspace. Sized for the editor's narrow side panel. */
+
+:root {
+  color-scheme: light dark;
+
+  --pages-text: light-dark(#222, #eee);
+  --pages-muted: light-dark(#6e6e6e, #aaa);
+  --pages-hover: light-dark(#f0f0f0, #2c2c2c);
+  --pages-current: light-dark(#e5f0fe, #1d3557);
+  --pages-current-text: light-dark(#0b5cd5, #8ab8ff);
+  --pages-border: light-dark(#dadada, #444);
+  --pages-focus: #3b63fb;
+}
+
+body {
+  margin: 0;
+  color: var(--pages-text);
+  font-family: adobe-clean, "Source Sans Pro", -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.pages-panel {
+  padding: 8px;
+}
+
+.pages-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.pages-search {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--pages-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.pages-refresh {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  border: 1px solid var(--pages-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pages-refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pages-status {
+  margin: 4px 0;
+  color: var(--pages-muted);
+  font-size: 12px;
+}
+
+.pages-status:empty {
+  display: none;
+}
+
+.pages-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages-list ul ul {
+  padding-left: 14px;
+}
+
+.pages-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pages-item:hover {
+  background: var(--pages-hover);
+}
+
+.pages-item::before {
+  flex: none;
+  width: 12px;
+  color: var(--pages-muted);
+  font-size: 11px;
+}
+
+.pages-folder::before {
+  content: "▸";
+}
+
+.pages-folder[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.pages-page::before {
+  content: "";
+}
+
+.pages-page.is-current {
+  background: var(--pages-current);
+  color: var(--pages-current-text);
+  font-weight: 600;
+}
+
+.pages-hint {
+  margin-left: auto;
+  color: var(--pages-muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.pages-note {
+  padding: 3px 6px 3px 24px;
+  color: var(--pages-muted);
+  font-size: 12px;
+}
+
+.pages-search:focus-visible,
+.pages-refresh:focus-visible,
+.pages-item:focus-visible {
+  outline: 2px solid var(--pages-focus);
+  outline-offset: -2px;
+}

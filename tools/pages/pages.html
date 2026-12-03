@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Pages</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./pages.css">
+    <!-- Experience Workspace App SDK: loaded first so the panel is ready for the editor's messages -->
+    <script src="https://da.live/nx/utils/sdk.js" type="module"></script>
+    <script src="./pages.js" type="module"></script>
+  </head>
+  <body>
+    <main class="pages-panel">
+      <div class="pages-toolbar">
+        <input class="pages-search" type="search" placeholder="Filter pages" aria-label="Filter pages" disabled>
+        <button class="pages-refresh" type="button" aria-label="Refresh pages" title="Refresh pages" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="pages-status" aria-live="polite">Loading pages…</p>
+      <div class="pages-list"></div>
+    </main>
+  </body>
+</html>
