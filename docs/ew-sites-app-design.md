@@ -195,7 +195,8 @@ Each action checks its own requirements first (Translate: previewed pages in one
   with the Checks panel, whose final step opens Request Publish. Batch requests are an Adobe ask
   (see below).
 - Approvers can **Publish** ready pages directly (Edge Delivery admin API, with their own
-  rights), as EW's content browser already allows.
+  rights), as EW's content browser already allows. Several pages go as one bulk job, as EW's
+  own code does.
 
 ### Translate hand-off
 
@@ -238,7 +239,7 @@ meanwhile, that page is skipped and reported. A summary lists saved, skipped and
 |---|---|---|
 | Folders, pages | DA list (`/list`) | 1 call per folder, on demand |
 | Title, template, author, metadata | Saved page source (`/source`), metadata block | 1 call per page; visible rows only, cached by last-modified |
-| Preview and live status, rights | Edge Delivery status (`/status/{org}/{site}/main/{path}`) | 1 call per page; visible rows only |
+| Preview and live status, rights | Edge Delivery status (`admin.hlx.page/status/{org}/{site}/main/{path}`), called directly from the app (verified, see below) | 1 call per page; visible rows only |
 | Checks | Checks rule engine on the saved source already loaded | No extra calls |
 | Link map (used by, links to) | Links read from each page's source during the background scan, cached in a site sheet (e.g. `/.da/sites/links.json`) | 1 call per page for the first scan, then only changed pages |
 | Search | Titles and metadata already loaded; the background scan fills in the rest | Grows with the site |
@@ -293,10 +294,24 @@ background, and cached after.
 
 ## To verify before building
 
-- That the app can call the Edge Delivery admin API (`admin.hlx.page` status and publish)
-  directly from the browser. Adobe's Request Publish plugin goes through a relay
-  (`da-etc.adobeaem.workers.dev/cors`), which suggests the API may not accept calls straight
-  from an app. This decides how the status column is built.
+- ~~That the app can call the Edge Delivery admin API directly from the browser.~~ **Answered
+  2026-12-04: yes.**
+  - An EW app runs at `https://{ref}--{site}--{org}.preview.da.live` when the person is signed in,
+    or `https://{ref}--{site}--{org}.aem.live` otherwise (da-nx `shell.js`).
+  - `admin.hlx.page` allows browser calls from both, with the `Authorization` header that carries
+    the person's token, for `GET /status` and `POST /preview` (and so `/live`). It does the same
+    for any origin.
+  - Real responses, errors included, carry `access-control-allow-origin` and expose `x-error`,
+    so the app can show why a call failed.
+  - EW's own content browser calls `admin.hlx.page/{api}/{org}/{site}/main{path}` straight from
+    the browser with the same token an app receives (nx2 `api.js`, `aem.preview` and
+    `aem.publish`). With two or more paths it sends one bulk job.
+  - The relay in Adobe's Request Publish plugin (`da-etc.adobeaem.workers.dev/cors`) is that
+    plugin's choice, not a requirement.
+  - Sites on Adobe's newer source platform (content at `api.aem.live`) use a different admin
+    address. The app should choose it the way EW's `api.js` does (`isHlx6`).
+  - Not yet run: a call with a real person's token from inside the app. That's the first thing
+    phase 1 does.
 - That reading the site config is restricted to admins, for the admin view.
 - That writing a page's source (bulk properties) while someone has it open in the editor doesn't
   lose their edits.
