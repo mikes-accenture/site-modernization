@@ -17,6 +17,7 @@ import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
 import { crawl } from 'https://da.live/nx/public/utils/tree.js';
 import initCreate from './create.js';
+import icon from './icons.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -167,18 +168,23 @@ function startScan() {
   state.scan = scan;
 }
 
-function button(className, text, onClick) {
+// A row: an optional folder or page icon, then its name.
+function button(className, text, onClick, iconName) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = className;
-  btn.textContent = text;
+  if (iconName) btn.append(icon(iconName));
+  const label = document.createElement('span');
+  label.className = 'pages-label';
+  label.textContent = text;
+  btn.append(label);
   btn.addEventListener('click', onClick);
   return btn;
 }
 
 function pageRow(item, hint) {
   const li = document.createElement('li');
-  const btn = button('pages-item pages-page', pageLabel(item), () => openPage(item));
+  const btn = button('pages-item pages-page', pageLabel(item), () => openPage(item), 'page');
   btn.dataset.path = item.path;
   btn.title = item.path.slice(state.root.length) || '/';
   if (item.path === state.current) {
@@ -223,7 +229,7 @@ function folderList(path) {
   entry.folders.filter((folder) => folderHasPages(folder.path)).forEach((folder) => {
     const li = document.createElement('li');
     const open = state.expanded.has(folder.path);
-    const btn = button('pages-item pages-folder', folder.name, () => toggleFolder(folder.path));
+    const btn = button('pages-item pages-folder', folder.name, () => toggleFolder(folder.path), 'folder');
     btn.dataset.path = folder.path;
     btn.setAttribute('aria-expanded', String(open));
     li.append(btn);

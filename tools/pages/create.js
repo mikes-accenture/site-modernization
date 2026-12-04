@@ -6,6 +6,7 @@
  * first. A new page starts from one of the site's templates (see templates.js), or empty.
  */
 import { loadTemplates, loadTemplateHtml } from './templates.js';
+import icon from './icons.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -87,6 +88,8 @@ export default function initCreate({
   const toggle = wrap.querySelector('.pages-create-btn');
   const menu = wrap.querySelector('.pages-menu');
   const items = [...menu.querySelectorAll('[role="menuitem"]')];
+  // The same icons as the list, so "Add a page" and "Add a folder" read at a glance.
+  items.forEach((item) => item.prepend(icon(item.dataset.type)));
   const dialog = document.querySelector('.pages-dialog');
   const form = dialog.querySelector('form');
   const title = dialog.querySelector('.pages-dialog-title');

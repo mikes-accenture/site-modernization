@@ -93,7 +93,9 @@ body {
 }
 
 .pages-menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 5px 8px;
   border: 0;
@@ -223,7 +225,7 @@ body {
 
 .pages-item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   width: 100%;
   padding: 3px 6px;
@@ -260,6 +262,17 @@ body {
   content: "";
 }
 
+/* Folder and page icons, as in the Browse panel. They take the row's color. */
+.pages-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.pages-label {
+  min-width: 0;
+}
+
 .pages-page.is-current {
   background: var(--pages-current);
   color: var(--pages-current-text);
@@ -273,8 +286,9 @@ body {
   font-weight: normal;
 }
 
+/* Lines up with the names: padding, arrow and icon. */
 .pages-note {
-  padding: 3px 6px 3px 24px;
+  padding: 3px 6px 3px 46px;
   color: var(--pages-muted);
   font-size: 12px;
 }
