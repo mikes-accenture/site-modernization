@@ -1,6 +1,6 @@
 # Sites app for Experience Workspace: design
 
-Status: phase 1 (read-only console) built, not yet registered on the site. Author: Mike.
+Status: phase 1 (read-only console) built and registered on the sandbox site. Author: Mike.
 Date: 2026-12-04, updated 2026-12-10.
 
 Related: [Workflows design](./ew-workflows-design.md) (the Checks rule engine and Request publish
@@ -259,9 +259,9 @@ background, and cached after.
 ## Architecture
 
 - An EW full-screen app at `/tools/sites/sites.html` in the site's code, registered in the site
-  config's `apps` sheet (title `Sites`, path `/tools/sites/sites`). It opens at
-  `da.live/app/{org}/{site}/tools/sites` and runs with the signed-in person's credentials
-  through the App SDK.
+  config's `apps` sheet (title `Sites`, path `https://da.live/app/{org}/{site}/tools/sites/sites`:
+  the `apps` path is where the Apps page's card links to, so it's the full app address, not a
+  site path). It runs with the signed-in person's credentials through the App SDK.
 - **Reuses:**
 
   | From | What |
@@ -295,9 +295,10 @@ Files:
 | `tools/sites/data.js` | Listing, page details, status and rights |
 | `tools/sites/sites.css` | Styles |
 
-It reuses the Pages panel's icons, dialog and templates (`tools/pages/`). It isn't registered
-yet: an `apps` row (title `Sites`, path `/tools/sites/sites`) makes it appear at
-`da.live/app/{org}/{site}/tools/sites`.
+It reuses the Pages panel's icons, dialog and templates (`tools/pages/`). Registered on the
+sandbox site on 2026-12-10: an `apps` row with title `Sites` and path
+`https://da.live/app/mikes-accenture/site-modernization/tools/sites/sites`. It's listed on the
+site's Apps page (`da.live/apps#/{org}/{site}`).
 
 What it does:
 
