@@ -3,7 +3,7 @@
  * docs/ew-sites-app-design.md.
  *
  * Pages by title in a folder tree and list, with template, author-friendly status and last
- * change; site-wide search; favourites and recent pages; new pages and folders (the Pages
+ * change; site-wide search; favorites and recent pages; new pages and folders (the Pages
  * panel's dialog, with templates). Admins also get a link to the site's settings.
  *
  * Register it in the site config's `apps` sheet: title `Sites`, path `/tools/sites/sites`.
@@ -34,7 +34,7 @@ const ui = {
   search: $('.sites-search'),
   refresh: $('.sites-refresh'),
   tree: $('.sites-tree'),
-  favourites: $('.sites-favourites'),
+  favorites: $('.sites-favorites'),
   recent: $('.sites-recent'),
   status: $('.sites-status'),
   rows: $('.sites-table tbody'),
@@ -79,6 +79,18 @@ function writeList(name, list) {
   try {
     localStorage.setItem(storageKey(name), JSON.stringify(list));
   } catch { /* storage unavailable: shortcuts last for this visit only */ }
+}
+
+// The first version stored favorites under the British spelling. Move them across once.
+function moveOldFavorites() {
+  try {
+    const old = storageKey('favourites');
+    const saved = localStorage.getItem(old);
+    if (saved && !localStorage.getItem(storageKey('favorites'))) {
+      localStorage.setItem(storageKey('favorites'), saved);
+    }
+    localStorage.removeItem(old);
+  } catch { /* storage unavailable: nothing to move */ }
 }
 
 function el(tag, className, text) {
@@ -225,21 +237,21 @@ function openPage(path) {
   writeList('recent', recent.slice(0, MAX_RECENT));
 }
 
-function toggleFavourite(path) {
-  const favourites = readList('favourites');
-  const at = favourites.findIndex((item) => item.path === path);
-  if (at >= 0) favourites.splice(at, 1);
+function toggleFavorite(path) {
+  const favorites = readList('favorites');
+  const at = favorites.findIndex((item) => item.path === path);
+  if (at >= 0) favorites.splice(at, 1);
   else {
     const title = state.details.get(path)?.title || state.pages.get(path)?.name || relative(path);
-    favourites.push({ path, title });
+    favorites.push({ path, title });
   }
-  writeList('favourites', favourites);
+  writeList('favorites', favorites);
   renderShortcuts();
   updateRow(path);
 }
 
 function updateShortcutTitle(path, title) {
-  ['favourites', 'recent'].forEach((name) => {
+  ['favorites', 'recent'].forEach((name) => {
     const list = readList(name);
     const item = list.find((i) => i.path === path);
     if (item && item.title !== title) {
@@ -329,9 +341,9 @@ function shortcut(item) {
 }
 
 function renderShortcuts() {
-  const favourites = readList('favourites');
+  const favorites = readList('favorites');
   const recent = readList('recent');
-  ui.favourites.replaceChildren(...(favourites.length ? favourites.map(shortcut) : [el('li', 'sites-empty', 'Star a page to keep it here.')]));
+  ui.favorites.replaceChildren(...(favorites.length ? favorites.map(shortcut) : [el('li', 'sites-empty', 'Star a page to keep it here.')]));
   ui.recent.replaceChildren(...(recent.length ? recent.map(shortcut) : [el('li', 'sites-empty', 'Pages you open appear here.')]));
 }
 
@@ -357,12 +369,12 @@ function pageRow(path, { hint = false } = {}) {
   tr.dataset.path = path;
 
   const fav = el('td', 'sites-col-fav');
-  const starred = readList('favourites').some((item) => item.path === path);
+  const starred = readList('favorites').some((item) => item.path === path);
   const star = el('button', 'sites-star', starred ? '★' : '☆');
   star.type = 'button';
   star.setAttribute('aria-pressed', String(starred));
-  star.setAttribute('aria-label', `Favourite: ${details?.title || page.name}`);
-  star.addEventListener('click', () => toggleFavourite(path));
+  star.setAttribute('aria-label', `Favorite: ${details?.title || page.name}`);
+  star.addEventListener('click', () => toggleFavorite(path));
   fav.append(star);
 
   const title = el('td', 'sites-col-title');
@@ -541,6 +553,7 @@ async function onCreated({ type, folder, path }, { open }) {
     onCreated,
   });
 
+  moveOldFavorites();
   renderShortcuts();
   checkRights();
   await loadFolder(state.root);

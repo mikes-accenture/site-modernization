@@ -24,7 +24,7 @@ the site's setup (sheets, library, configuration) and a way into permissions.
 | The content browser is a file browser: everything in a folder (pages, sheets, `.json`, images) by file name, with group-by-type and type filters. | Authors look for pages by title. Sheets, `/library`, `/.da` and `/.trash` are noise to them. |
 | Search finds text in names and in page source (`class="block-name`, `href="…"`). Advanced search can replace text across pages without creating versions. | Powerful for developers, risky and unfamiliar for authors. No search by title, author or template. |
 | A page's preview and live status is behind a "More info" popup on each row. | No way to see at a glance which pages are live, out of date, or never published. |
-| Multi-select offers copy, cut, delete, preview, publish, share (copy URLs), favourite, rename, and Ask Coworker (the assistant). | No translate, run checks, request publish or bulk properties from a selection. |
+| Multi-select offers copy, cut, delete, preview, publish, share (copy URLs), favorite, rename, and Ask Coworker (the assistant). | No translate, run checks, request publish or bulk properties from a selection. |
 | Bulk Operations, Translate and Traverse are separate apps that start with "paste a list of URLs". The documented way to get the list is to select pages, click Share to copy their URLs, open the app, and paste. | The main workflow is copy and paste between apps. |
 | Permissions are a settings screen of paths, groups and read/write. | Authors can't see who can edit or publish the folder they're in. |
 | Page metadata is edited one page at a time (the editor's Page panel). | Repetitive for campaigns and migrations. |
@@ -75,7 +75,7 @@ permission on every call, so a hidden button never stands in for a real permissi
 │     ▸ 📁 2026 │       /blog/checks-test                      ✗ Checks: 1 to fix               │
 │   ▸ 📁 products│ ☐  📄 Spring launch             Basic page   ● Live          2 Dec, Jane     │
 │               │       /blog/spring-launch                    ✓ Checks passed                 │
-│ ★ Favourites  │ ☐  📄 Why we moved to EDS       Article      ◐ Live, newer   1 Dec, Sam      │
+│ ★ Favorites  │ ☐  📄 Why we moved to EDS       Article      ◐ Live, newer   1 Dec, Sam      │
 │ 🕘 Recent     │       /blog/why-eds                            preview waiting                │
 │               │ ☐  📁 2026                      12 pages                     —               │
 └───────────────┴──────────────────────────────────────────────────────────────────────┘
@@ -87,7 +87,7 @@ permission on every call, so a hidden button never stands in for a real permissi
 - **Title** is the page's `Title` metadata, else its first heading, else its file name. The path
   is shown under it.
 - **Columns** view (AEM-style columns) and **Cards** view are alternatives; List is the default.
-- **Favourites** and **Recent** are kept per person in the browser.
+- **Favorites** and **Recent** are kept per person in the browser.
 - **New page ▾** offers the site's templates, as the Pages panel does, with the selected folder
   as the location.
 
@@ -275,7 +275,7 @@ background, and cached after.
 
 ## Phases
 
-1. **Console:** tree, list, titles, status, search on loaded pages, Favourites and Recent, New
+1. **Console:** tree, list, titles, status, search on loaded pages, Favorites and Recent, New
    page. Read-only. **Built 2026-12-10** (`tools/sites/`), see "Phase 1 as built".
 2. **Request publish and Run checks**, Publish for approvers.
 3. **Edit properties (bulk).**
@@ -313,7 +313,7 @@ What it does:
   no longer exists falls back to Home.
 - **Search** covers titles and paths across the site. The first search reads the remaining titles
   in the background, and the status line says how many are left.
-- **Favourites and Recent** are kept per person in the browser.
+- **Favorites and Recent** are kept per person in the browser.
 - **New page and folder** use the Pages panel's dialog. It suggests the open folder, offers the
   site's templates, and never replaces an existing page.
 - **Site setup** links to the site's settings in Experience Workspace. It's shown only to people
@@ -330,7 +330,7 @@ Tested against a simulated Experience Workspace and admin API:
 - Every status.
 - Tree, breadcrumbs and the remembered folder.
 - Search, including titles not on screen.
-- Favourites and Recent.
+- Favorites and Recent.
 - New page from a template.
 - Admin, author and can't-read-settings views.
 - No sign-in.
@@ -414,5 +414,5 @@ Not yet run inside the real editor.
   content browser for it?
 - Is a site-wide link map worth its first-scan cost on large sites, or should references be
   limited to published pages (the search index) at first?
-- Should Favourites and Recent follow a person across browsers (stored in DA) or stay per
+- Should Favorites and Recent follow a person across browsers (stored in DA) or stay per
   browser?
