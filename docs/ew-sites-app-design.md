@@ -1,6 +1,7 @@
 # Sites app for Experience Workspace: design
 
-Status: proposal, not built. Author: Mike. Date: 2026-12-04.
+Status: phase 1 (read-only console) built, not yet registered on the site. Author: Mike.
+Date: 2026-12-04, updated 2026-12-10.
 
 Related: [Workflows design](./ew-workflows-design.md) (the Checks rule engine and Request publish
 step this app reuses).
@@ -52,7 +53,7 @@ What we borrow from AEM's Sites console, and what we don't:
 |---|---|---|
 | Authors | Pages, actions, status, the rails (Access read-only) | Default |
 | Approvers | Same, plus **Publish** next to Request publish | The page status call reports the signed-in person's rights per page (`live.permissions` includes `write`) |
-| Admins | Plus ⚙ Site setup (sheets, library, config) and a link from Access to the permissions screen | They can read the site's configuration (to verify: that reading config is limited to admins by the org's `CONFIG` permission) |
+| Admins | Plus ⚙ Site setup (sheets, library, config) and a link from Access to the permissions screen | They can **change** the site's configuration: Document Authoring's `x-da-actions` response header on the config includes `write`. Being able to *read* it isn't enough, because authors need read access too (see "To verify") |
 
 Roles only change what's shown. Edge Delivery and Document Authoring still enforce every
 permission on every call, so a hidden button never stands in for a real permission.
@@ -275,13 +276,87 @@ background, and cached after.
 ## Phases
 
 1. **Console:** tree, list, titles, status, search on loaded pages, Favourites and Recent, New
-   page. Read-only.
+   page. Read-only. **Built 2026-12-10** (`tools/sites/`), see "Phase 1 as built".
 2. **Request publish and Run checks**, Publish for approvers.
 3. **Edit properties (bulk).**
 4. **Translate hand-off** (draft project, with copy-URLs fallback).
 5. **Link map, then Move** with link warnings, redirects and unpublishing the old address.
 6. Later: Columns and Cards views, Languages and Access rails, updating links on move, admin Site
    setup area.
+
+## Phase 1 as built (2026-12-10)
+
+Files:
+
+| File | What |
+|---|---|
+| `tools/sites/sites.html` | The app page |
+| `tools/sites/sites.js` | The screen |
+| `tools/sites/data.js` | Listing, page details, status and rights |
+| `tools/sites/sites.css` | Styles |
+
+It reuses the Pages panel's icons, dialog and templates (`tools/pages/`). It isn't registered
+yet: an `apps` row (title `Sites`, path `/tools/sites/sites`) makes it appear at
+`da.live/app/{org}/{site}/tools/sites`.
+
+What it does:
+
+- **Tree and list** of pages and folders by title. `library`, `fragments` and dot folders are
+  hidden, so templates and sheets don't appear among pages. Titles fall back from the `Title`
+  metadata to the first heading, then the file name.
+- **Status** with the five author-facing states above, plus "Status unavailable" with the reason
+  when Edge Delivery can't be reached.
+- **Loading:** titles and status load only for rows on screen, 6 calls at a time. Titles are
+  cached by the page's last-modified time.
+- **The open folder is kept in the address** (`#/blog`), so a reload returns to it. A folder that
+  no longer exists falls back to Home.
+- **Search** covers titles and paths across the site. The first search reads the remaining titles
+  in the background, and the status line says how many are left.
+- **Favourites and Recent** are kept per person in the browser.
+- **New page and folder** use the Pages panel's dialog. It suggests the open folder, offers the
+  site's templates, and never replaces an existing page.
+- **Site setup** links to the site's settings in Experience Workspace. It's shown only to people
+  who can change them.
+- **Pages open in the editor through ordinary links** (`target="_top"`). Full-screen apps can't
+  send the editor to another address: the app shell handles `setTitle`, `setHash`, `setPrompt`
+  and `showPanel`, but not `setHref`.
+- **Connection details** (at the bottom) show what the app could reach: the sign-in, the folder
+  listing, the site settings rights, and the first status read. This makes the real-editor
+  checks below visible without developer tools.
+
+Tested against a simulated Experience Workspace and admin API:
+
+- Every status.
+- Tree, breadcrumbs and the remembered folder.
+- Search, including titles not on screen.
+- Favourites and Recent.
+- New page from a template.
+- Admin, author and can't-read-settings views.
+- No sign-in.
+- Narrow screens.
+
+Not yet run inside the real editor.
+
+### Validations still needed in the real editor
+
+1. **Sign-in token to Edge Delivery.** Connection details should say "status read with your
+   sign-in". This is the call the 2026-12-04 checks couldn't make with a real token.
+2. **The rights header.** The browser can read `x-da-actions` from the app's origin only if
+   Document Authoring exposes it to that origin (Access-Control-Expose-Headers). If Connection
+   details says "your rights weren't reported", Site setup stays hidden for everyone, and the
+   admin check needs another signal.
+3. **Opening pages.** A link with `target="_top"` from the app's frame should open the editor.
+   Also check "Create and open", which navigates after the page is saved, a moment after the
+   click.
+4. **The folder in the address.** `setHash` should update the da.live address, and a reload
+   should return to the folder.
+5. **Signed-out start.** The app falls back to `aem.live` when the sign-in handshake fails. It
+   should then say "Not signed in" rather than look empty.
+6. **Large folders and sites.** Check the speed of on-screen loading and of the first search on
+   the biggest real folder.
+7. **The two panel messages.** With an author account that can't read the site's settings, the
+   Checks panel should say so (not "Request Publish isn't set up"), and the Pages panel's "Add
+   a page" should explain the missing templates.
 
 ## Asks for Adobe
 
@@ -312,7 +387,22 @@ background, and cached after.
     address. The app should choose it the way EW's `api.js` does (`isHlx6`).
   - Not yet run: a call with a real person's token from inside the app. That's the first thing
     phase 1 does.
-- That reading the site config is restricted to admins, for the admin view.
+- ~~That reading the site config is restricted to admins.~~ **Answered 2026-12-04: it isn't, by
+  design** (aem.live EW "Permissions and security" docs).
+  - Authors need read access to the config to use the block library. Adobe's recommended start
+    is `CONFIG` read for the whole IMS org and write for an admins group, or
+    `/{site}/CONFIG` read for the authors group.
+  - Rules covering a whole site (`/{site}/+**` or `/{site}/**`) also cover its config, and anyone
+    with the org config can reach every site config.
+  - **So the admin view keys on *changing* the config:** Document Authoring returns the caller's
+    rights in the `x-da-actions` response header (EW's `daFetch` reads it as
+    `resp.permissions`), and the app shows Site setup when the site config's includes `write`.
+  - Not yet seen on a live config response (the check was stopped by a safety check that took a
+    read for a write). Phase 1 confirms it.
+  - **Knock-on for the panels:** the Pages panel (templates) and the Checks panel (finding Request
+    Publish) read the site config. People without read access lose those quietly: no Template
+    choice, and "Request Publish isn't set up". Adobe's recommended author setup includes the
+    access; the Checks panel should still say plainly when it can't read the config.
 - That writing a page's source (bulk properties) while someone has it open in the editor doesn't
   lose their edits.
 - That the Translate app opens a draft project saved by another app as expected.

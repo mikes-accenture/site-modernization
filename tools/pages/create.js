@@ -101,6 +101,7 @@ export default function initCreate({
   const createOpen = dialog.querySelector('.pages-submit-open');
   const templateField = dialog.querySelector('.pages-template-field');
   const templateSelect = form.elements.template;
+  const templateNote = dialog.querySelector('.pages-template-note');
 
   let type = 'page';
   let busy = false;
@@ -169,6 +170,11 @@ export default function initCreate({
     if (type !== 'page' || !dialog.open) return;
     if (!list.length) {
       templateField.hidden = true;
+      // Say why there's no choice when it's a permission, not an empty library.
+      if (list.unreadable && templateNote) {
+        templateNote.textContent = 'Templates aren’t available: you can’t read this site’s settings, so new pages start blank. Ask your site admin for read access to the site configuration.';
+        templateNote.hidden = false;
+      }
     } else {
       const known = lastTemplate === '' || list.some((t) => t.source === lastTemplate);
       const suggested = known ? lastTemplate : list[0].source;
@@ -195,6 +201,7 @@ export default function initCreate({
       (path) => option(path, relative(path), path === suggested),
     ));
     templateField.hidden = true;
+    if (templateNote) templateNote.hidden = true;
     update();
     dialog.showModal();
     nameInput.focus();

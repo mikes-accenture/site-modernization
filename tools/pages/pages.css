@@ -157,6 +157,16 @@ body {
   font-weight: normal;
 }
 
+.pages-template-note {
+  margin: 0 0 10px;
+  color: var(--pages-muted);
+  font-size: 12px;
+}
+
+.pages-template-note[hidden] {
+  display: none;
+}
+
 .pages-dialog-path {
   min-height: 1.4em;
   margin: 0 0 8px;

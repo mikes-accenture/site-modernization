@@ -55,19 +55,33 @@ async function getJson(daFetch, url) {
   }
 }
 
+async function readConfig(daFetch, url) {
+  try {
+    const resp = await daFetch(url);
+    return { status: resp.status, config: resp.ok ? await resp.json() : null };
+  } catch {
+    return { status: 0, config: null };
+  }
+}
+
 /**
  * The site's templates, in sheet order: [{ name, source }], where source is a DA source path.
- * Empty when the site has none set up, or they can't be read.
+ * Empty when the site has none set up, or they can't be read. When the person can't read the
+ * site's settings at all, the list also has `unreadable: true`, so the caller can say why.
  */
 export async function loadTemplates({ daFetch, org, site }) {
   // The site config wins over the org config, as in Experience Workspace.
-  const configs = await Promise.all([
-    getJson(daFetch, `${DA_ADMIN}/config/${org}/${site}/`),
-    getJson(daFetch, `${DA_ADMIN}/config/${org}/`),
+  const reads = await Promise.all([
+    readConfig(daFetch, `${DA_ADMIN}/config/${org}/${site}/`),
+    readConfig(daFetch, `${DA_ADMIN}/config/${org}/`),
   ]);
-  const row = configs.flatMap(libraryRows)
+  const row = reads.map(({ config }) => config).flatMap(libraryRows)
     .find((r) => r.title?.trim().toLowerCase() === 'templates' && r.path);
-  if (!row) return [];
+  if (!row) {
+    const none = [];
+    if (reads[0].status === 401 || reads[0].status === 403) none.unreadable = true;
+    return none;
+  }
 
   const sheets = await Promise.all(row.path.split(',').map((link) => {
     const path = toSourcePath(link, { org, site, ext: 'json' });

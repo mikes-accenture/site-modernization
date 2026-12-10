@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Sites</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <!-- The Pages panel's styles, for the shared "Add a page" dialog and menu -->
+    <link rel="stylesheet" href="../pages/pages.css">
+    <link rel="stylesheet" href="./sites.css">
+    <!-- Experience Workspace App SDK: loaded first so the app is ready for the editor's messages -->
+    <script src="https://da.live/nx/utils/sdk.js" type="module"></script>
+    <script src="./sites.js" type="module"></script>
+  </head>
+  <body>
+    <div class="sites-app">
+      <header class="sites-header">
+        <h1 class="sites-site">Sites</h1>
+        <nav class="sites-crumbs" aria-label="Folder"></nav>
+        <div class="sites-header-actions">
+          <div class="pages-create">
+            <button class="pages-create-btn sites-new" type="button" aria-label="New" title="Add a page or folder" aria-haspopup="menu" aria-expanded="false" aria-controls="pages-menu" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>New</span>
+            </button>
+            <div class="pages-menu" id="pages-menu" role="menu" aria-label="New" hidden>
+              <button type="button" role="menuitem" data-type="page">Add a page</button>
+              <button type="button" role="menuitem" data-type="folder">Add a folder</button>
+            </div>
+          </div>
+          <a class="sites-setup" href="#" target="_blank" rel="noopener" hidden>
+            <span aria-hidden="true">⚙</span> Site setup
+          </a>
+        </div>
+      </header>
+
+      <div class="sites-toolbar">
+        <input class="sites-search" type="search" placeholder="Search page titles and paths" aria-label="Search page titles and paths" disabled>
+        <button class="sites-refresh" type="button" aria-label="Refresh" title="Refresh" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="sites-body">
+        <aside class="sites-side" aria-label="Folders and shortcuts">
+          <h2 class="sites-side-title">Pages</h2>
+          <div class="sites-tree"></div>
+          <h2 class="sites-side-title">★ Favourites</h2>
+          <ul class="sites-shortcuts sites-favourites"></ul>
+          <h2 class="sites-side-title">Recent</h2>
+          <ul class="sites-shortcuts sites-recent"></ul>
+        </aside>
+
+        <main class="sites-main">
+          <p class="sites-status" role="status" aria-live="polite">Loading…</p>
+          <table class="sites-table">
+            <thead>
+              <tr>
+                <th scope="col" class="sites-col-fav"><span class="sites-sr">Favourite</span></th>
+                <th scope="col">Title</th>
+                <th scope="col" class="sites-col-template">Template</th>
+                <th scope="col" class="sites-col-status">Status</th>
+                <th scope="col" class="sites-col-modified">Modified</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </main>
+      </div>
+
+      <footer class="sites-footer">
+        <details class="sites-about">
+          <summary>Connection details</summary>
+          <ul class="sites-diagnostics"></ul>
+        </details>
+      </footer>
+    </div>
+
+    <!-- The Pages panel's "Add a page / folder" dialog, reused as is (tools/pages/create.js) -->
+    <dialog class="pages-dialog" aria-labelledby="pages-dialog-title">
+      <form class="pages-form" novalidate>
+        <h2 class="pages-dialog-title" id="pages-dialog-title">Add a page</h2>
+        <label class="pages-field">Location
+          <select name="location"></select>
+        </label>
+        <label class="pages-field pages-template-field" hidden>Template
+          <select name="template"></select>
+        </label>
+        <p class="pages-template-note" hidden></p>
+        <label class="pages-field">Name
+          <input name="name" type="text" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="pages-dialog-path" aria-live="polite"></p>
+        <p class="pages-dialog-error" role="alert" hidden></p>
+        <div class="pages-dialog-actions">
+          <button class="pages-btn pages-cancel" type="button">Cancel</button>
+          <button class="pages-btn pages-submit" type="submit">Create</button>
+          <button class="pages-btn pages-btn-primary pages-submit-open" type="submit">Create and open</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

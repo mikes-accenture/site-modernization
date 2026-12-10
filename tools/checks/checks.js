@@ -64,6 +64,7 @@ const state = {
   errors: new Map(), // step -> message
   result: null,
   requestPanel: '', // the Request Publish panel's name, '' when it isn't installed
+  configUnreadable: false, // true when the person can't read the site's settings
 };
 
 let sdk;
@@ -266,7 +267,10 @@ function render() {
   const installed = !!requestPanel();
   ui.requestBtn.disabled = !result.canRequest || !installed;
   ui.request.classList.toggle('is-ready', result.canRequest && installed);
-  if (result.canRequest && !installed) {
+  if (result.canRequest && !installed && state.configUnreadable) {
+    ui.reason.textContent = 'The workflow passed, but you can’t read this site’s settings, so Request Publish can’t be found. Ask your site admin for read access to the site configuration.';
+    ui.summary.hidden = true;
+  } else if (result.canRequest && !installed) {
     ui.reason.textContent = 'The workflow passed, but Request Publish isn’t set up on this site yet, so there’s nowhere to send the request. Ask your site admin to set it up.';
     ui.summary.hidden = true;
   } else if (result.canRequest) {
@@ -318,21 +322,26 @@ async function loadWorkflows() {
 }
 
 // The Request Publish panel's name, from the plugin's row in the site (or org) `library`
-// sheet; '' when it isn't installed. The site config wins, as in Experience Workspace.
+// sheet. The site config wins, as in Experience Workspace.
+// Returns { panel, unreadable }: panel is '' when it isn't installed, and `unreadable` is true
+// when the person can't read the site's settings, so "not installed" can't be told apart from
+// "not allowed to look".
 async function findRequestPanel() {
   const [org] = state.root.slice(1).split('/');
-  const configs = await Promise.all([`${DA_ADMIN}/config${state.root}/`, `${DA_ADMIN}/config/${org}/`]
+  const reads = await Promise.all([`${DA_ADMIN}/config${state.root}/`, `${DA_ADMIN}/config/${org}/`]
     .map(async (url) => {
       try {
         const resp = await sdk.actions.daFetch(url);
-        return resp.ok ? await resp.json() : null;
+        return { status: resp.status, config: resp.ok ? await resp.json() : null };
       } catch {
-        return null;
+        return { status: 0, config: null };
       }
     }));
-  const row = configs.flatMap((config) => config?.library?.data ?? [])
+  const row = reads.flatMap(({ config }) => config?.library?.data ?? [])
     .find((r) => r.title && String(r.path || '').toLowerCase().includes(REQUEST_PLUGIN_PATH));
-  return row ? row.title.trim().toLowerCase().replaceAll(' ', '-') : '';
+  if (row) return { panel: row.title.trim().toLowerCase().replaceAll(' ', '-'), unreadable: false };
+  const denied = (status) => status === 401 || status === 403;
+  return { panel: '', unreadable: denied(reads[0].status) };
 }
 
 async function load() {
@@ -346,7 +355,8 @@ async function load() {
     ]);
     state.workflows = workflows;
     state.pageVersion = version;
-    state.requestPanel = panel;
+    state.requestPanel = panel.panel;
+    state.configUnreadable = panel.unreadable;
     await Promise.all(workflows.map((w) => refreshSignoffs(w).catch(() => {})));
     // No live document (older editor): check the saved page instead.
     if (state.html === null) state.html = state.savedHtml;
